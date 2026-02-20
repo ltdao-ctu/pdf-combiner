@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nối File PDF Miễn Phí</title>
+    <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+    <style>
+        body { font-family: sans-serif; display: flex; justify-content: center; padding: 50px; background-color: #f4f4f9; }
+        .container { background: white; padding: 30px; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); width: 400px; }
+        h2 { color: #333; text-align: center; }
+        input { margin: 10px 0; width: 100%; }
+        button { width: 100%; padding: 10px; background-color: #007bff; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 16px; }
+        button:hover { background-color: #0056b3; }
+        #status { margin-top: 15px; text-align: center; color: #28a745; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>Trộn PDF của bạn</h2>
+    <label>Chọn file thứ nhất:</label>
+    <input type="file" id="file1" accept="application/pdf">
+    
+    <label>Chọn file thứ hai:</label>
+    <input type="file" id="file2" accept="application/pdf">
+    
+    <button onclick="mergePDFs()">Nối và Tải về</button>
+    <div id="status"></div>
+</div>
+
+<script>
+    async function mergePDFs() {
+        const file1Input = document.getElementById('file1').files[0];
+        const file2Input = document.getElementById('file2').files[0];
+        const status = document.getElementById('status');
+
+        if (!file1Input || !file2Input) {
+            alert("Vui lòng chọn cả 2 file PDF!");
+            return;
+        }
+
+        status.innerText = "Đang xử lý...";
+
+        try {
+            // Đọc dữ liệu từ file
+            const pdf1Bytes = await file1Input.arrayBuffer();
+            const pdf2Bytes = await file2Input.arrayBuffer();
+
+            // Khởi tạo các tài liệu PDF từ thư viện pdf-lib
+            const pdfDoc1 = await PDFLib.PDFDocument.load(pdf1Bytes);
+            const pdfDoc2 = await PDFLib.PDFDocument.load(pdf2Bytes);
+
+            // Tạo một tài liệu PDF mới để chứa kết quả
+            const mergedPdf = await PDFLib.PDFDocument.create();
+
+            // Sao chép các trang từ file 1
+            const pages1 = await mergedPdf.copyPages(pdfDoc1, pdfDoc1.getPageIndices());
+            pages1.forEach(page => mergedPdf.addPage(page));
+
+            // Sao chép các trang từ file 2
+            const pages2 = await mergedPdf.copyPages(pdfDoc2, pdfDoc2.getPageIndices());
+            pages2.forEach(page => mergedPdf.addPage(page));
+
+            // Xuất file PDF cuối cùng
+            const pdfBytes = await mergedPdf.save();
+
+            // Tạo link tải về tự động
+            const blob = new Blob([pdfBytes], { type: 'application/pdf' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = 'merged_document.pdf';
+            link.click();
+
+            status.innerText = "Xong! File đã được tải về.";
+        } catch (error) {
+            console.error(error);
+            status.innerText = "Có lỗi xảy ra khi nối file.";
+        }
+    }
+</script>
+
+</body>
+</html>
